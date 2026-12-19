@@ -1,0 +1,197 @@
+// ValiDocs eDMS - 21 CFR Part 11 Compliant Pharma Document Management System
+// Default: SQLite for zero-config local demo.
+// To switch to PostgreSQL for production (Vercel/Neon/Supabase/RDS):
+//   Change `provider = "sqlite"` to `provider = "postgresql"` and update DATABASE_URL.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id                  String    @id @default(cuid())
+  email               String    @unique
+  fullName            String
+  title               String
+  department          String
+  role                String    // ADMIN | AUTHOR | REVIEWER | APPROVER | READER
+  passwordHash        String
+  isActive            Boolean   @default(true)
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime?
+  passwordChangedAt   DateTime  @default(now())
+  lastLoginAt         DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  ownedDocuments      Document[]            @relation("DocumentOwner")
+  checkedOutDocuments Document[]            @relation("DocumentCheckedOutBy")
+  createdVersions     DocumentVersion[]     @relation("VersionCreator")
+  initiatedWorkflows  ApprovalWorkflow[]    @relation("WorkflowInitiator")
+  finalApprovals      ApprovalWorkflow[]    @relation("WorkflowFinalApprover")
+  approvalTasks       ApprovalTask[]        @relation("TaskAssignee")
+  signatures          ElectronicSignature[] @relation("SignatureSigner")
+  auditLogs           AuditLog[]            @relation("AuditActor")
+  comments            DocumentComment[]     @relation("CommentAuthor")
+}
+
+model SecurityPolicy {
+  id                     String   @id @default("default")
+  sessionTimeoutMinutes  Int      @default(15)
+  maxFailedLoginAttempts Int      @default(5)
+  lockoutDurationMinutes Int      @default(30)
+  passwordMinLength      Int      @default(10)
+  passwordExpiryDays     Int      @default(90)
+  requireSignatureReason Boolean  @default(true)
+  wordIntegrationMode    String   @default("BUILT_IN_DOCX") // BUILT_IN_DOCX | ONLYOFFICE_SERVER | M365_WOPI
+  onlyofficeUrl          String   @default("")
+  updatedAt              DateTime @updatedAt
+}
+
+model Document {
+  id                   String    @id @default(cuid())
+  docNumber            String    @unique
+  title                String
+  docType              String    // SOP | BATCH_RECORD | WORK_INSTRUCTION | VALIDATION_PROTOCOL | SPECIFICATION | POLICY
+  department           String
+  status               String    @default("DRAFT") // DRAFT | IN_REVIEW | PENDING_FINAL_APPROVAL | APPROVED | EFFECTIVE | SUPERSEDED | OBSOLETE
+  currentVersionNumber String    @default("0.1")
+  ownerId              String
+  owner                User      @relation("DocumentOwner", fields: [ownerId], references: [id])
+  checkedOutById       String?
+  checkedOutBy         User?     @relation("DocumentCheckedOutBy", fields: [checkedOutById], references: [id])
+  checkedOutAt         DateTime?
+  effectiveDate        DateTime?
+  nextReviewDate       DateTime?
+  reviewCycleMonths    Int       @default(24)
+  summary              String    @default("")
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  versions   DocumentVersion[]
+  workflows  ApprovalWorkflow[]
+  signatures ElectronicSignature[]
+  auditLogs  AuditLog[]
+  comments   DocumentComment[]
+}
+
+model DocumentVersion {
+  id            String   @id @default(cuid())
+  documentId    String
+  document      Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  versionNumber String
+  majorVersion  Int      @default(0)
+  minorVersion  Int      @default(1)
+  status        String   @default("DRAFT")
+  contentHtml   String
+  contentText   String
+  contentHash   String
+  changeSummary String   @default("")
+  createdById   String
+  createdBy     User     @relation("VersionCreator", fields: [createdById], references: [id])
+  createdAt     DateTime @default(now())
+
+  workflows  ApprovalWorkflow[]
+  signatures ElectronicSignature[]
+  comments   DocumentComment[]
+
+  @@unique([documentId, versionNumber])
+}
+
+model ApprovalWorkflow {
+  id                  String          @id @default(cuid())
+  documentId          String
+  document            Document        @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  versionId           String
+  version             DocumentVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  status              String          @default("IN_PROGRESS") // IN_PROGRESS | READY_FOR_FINAL_APPROVAL | APPROVED | REJECTED | CANCELLED
+  initiatedById       String
+  initiatedBy         User            @relation("WorkflowInitiator", fields: [initiatedById], references: [id])
+  finalApproverId     String
+  finalApprover       User            @relation("WorkflowFinalApprover", fields: [finalApproverId], references: [id])
+  finalApprovalStatus String          @default("LOCKED") // LOCKED | PENDING | APPROVED | REJECTED
+  finalApprovedAt     DateTime?
+  dueDate             DateTime?
+  notes               String          @default("")
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  tasks ApprovalTask[]
+}
+
+model ApprovalTask {
+  id          String           @id @default(cuid())
+  workflowId  String
+  workflow    ApprovalWorkflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  assigneeId  String
+  assignee    User             @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  stage       String           @default("PARALLEL_REVIEW") // PARALLEL_REVIEW | FINAL_APPROVAL
+  roleLabel   String
+  status      String           @default("PENDING") // PENDING | APPROVED | REJECTED | LOCKED
+  comment     String           @default("")
+  decidedAt   DateTime?
+  signatureId String?
+  createdAt   DateTime         @default(now())
+}
+
+model ElectronicSignature {
+  id             String          @id @default(cuid())
+  documentId     String
+  document       Document        @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  versionId      String
+  version        DocumentVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  signerId       String
+  signer         User            @relation("SignatureSigner", fields: [signerId], references: [id])
+  signerFullName String
+  signerEmail    String
+  signerTitle    String
+  signerRole     String
+  meaning        String
+  comment        String          @default("")
+  documentHash   String
+  signatureHash  String
+  ipAddress      String          @default("127.0.0.1")
+  signedAt       DateTime        @default(now())
+}
+
+model AuditLog {
+  id             String    @id @default(cuid())
+  sequenceNumber Int       @unique
+  timestamp      DateTime  @default(now())
+  actorId        String?
+  actor          User?     @relation("AuditActor", fields: [actorId], references: [id])
+  actorName      String
+  actorEmail     String
+  actorRole      String
+  category       String    // AUTH | DOCUMENT | VERSION | WORKFLOW | ESIGNATURE | ADMIN | SECURITY
+  action         String
+  documentId     String?
+  document       Document? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  entityRef      String    @default("")
+  fieldChanged   String    @default("")
+  oldValue       String    @default("")
+  newValue       String    @default("")
+  reason         String    @default("")
+  ipAddress      String    @default("127.0.0.1")
+  prevHash       String
+  entryHash      String
+}
+
+model DocumentComment {
+  id         String          @id @default(cuid())
+  documentId String
+  document   Document        @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  versionId  String
+  version    DocumentVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  authorId   String
+  author     User            @relation("CommentAuthor", fields: [authorId], references: [id])
+  sectionRef String          @default("General")
+  body       String
+  resolved   Boolean         @default(false)
+  createdAt  DateTime        @default(now())
+}

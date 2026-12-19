@@ -1,0 +1,19 @@
+# Optional Production Add-On: Self-Hosted ONLYOFFICE Docs Server
+# Enables full desktop-parity in-browser Microsoft Word (.docx) editing & Track Changes
+# with zero uncontrolled local file downloads inside your private VPC.
+#
+# Usage:
+#   docker compose -f docker-compose.onlyoffice.yml up -d
+#   Then configure ONLYOFFICE_DOCSERVER_URL=http://localhost:8080 in Admin -> Word Config.
+
+services:
+  onlyoffice-docs:
+    image: onlyoffice/documentserver:latest
+    container_name: validocs-onlyoffice
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      - JWT_ENABLED=true
+      - JWT_SECRET=replace-with-matching-validocs-jwt-secret
+      - JWT_HEADER=Authorization
