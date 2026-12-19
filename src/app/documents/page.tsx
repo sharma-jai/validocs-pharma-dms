@@ -161,19 +161,18 @@ export default function DocumentsPage() {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
                 <tr>
-                  <th className="px-5 py-3.5 font-semibold">Doc Number</th>
-                  <th className="px-5 py-3.5 font-semibold">Document Title &amp; Type</th>
-                  <th className="px-5 py-3.5 font-semibold">Department</th>
-                  <th className="px-5 py-3.5 font-semibold">Rev</th>
-                  <th className="px-5 py-3.5 font-semibold">Lifecycle Status</th>
-                  <th className="px-5 py-3.5 font-semibold">Next Review</th>
-                  <th className="px-5 py-3.5 font-semibold text-right">Workspace</th>
+                  <th className="px-3.5 py-3 font-semibold">Doc #</th>
+                  <th className="px-3.5 py-3 font-semibold">Document Title &amp; Type</th>
+                  <th className="px-3.5 py-3 font-semibold">Department</th>
+                  <th className="px-3.5 py-3 font-semibold">Rev</th>
+                  <th className="px-3.5 py-3 font-semibold">Lifecycle Status</th>
+                  <th className="px-3.5 py-3 font-semibold text-right">Workspace</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {docs.map((doc) => (
                   <tr key={doc.id} className="hover:bg-slate-50/90 transition">
-                    <td className="px-5 py-4 font-mono font-bold text-pharma-800 whitespace-nowrap">
+                    <td className="px-3.5 py-3.5 font-mono font-bold text-pharma-800 whitespace-nowrap">
                       <Link href={`/documents/${doc.id}`} className="hover:underline">
                         {doc.docNumber}
                       </Link>
@@ -184,7 +183,7 @@ export default function DocumentsPage() {
                         </div>
                       )}
                     </td>
-                    <td className="px-5 py-4">
+                    <td className="px-3.5 py-3.5">
                       <Link
                         href={`/documents/${doc.id}`}
                         className="font-semibold text-sm text-slate-900 hover:text-pharma-700"
@@ -193,24 +192,22 @@ export default function DocumentsPage() {
                       </Link>
                       <div className="text-[11px] text-slate-500 mt-0.5">
                         {DOC_TYPE_LABELS[doc.docType] || doc.docType} • Owner: {doc.owner.fullName}
+                        {doc.nextReviewDate
+                          ? ` • Review: ${new Date(doc.nextReviewDate).toISOString().split("T")[0]}`
+                          : ""}
                       </div>
                     </td>
-                    <td className="px-5 py-4 text-slate-700">{doc.department}</td>
-                    <td className="px-5 py-4 font-mono font-semibold text-slate-800">
+                    <td className="px-3.5 py-3.5 text-slate-700 whitespace-nowrap">{doc.department}</td>
+                    <td className="px-3.5 py-3.5 font-mono font-semibold text-slate-800 whitespace-nowrap">
                       v{doc.currentVersionNumber}
                       <div className="text-[10px] font-sans text-slate-400">
-                        {doc._count.versions} ver / {doc._count.signatures} sig
+                        {doc._count.versions}v / {doc._count.signatures} sig
                       </div>
                     </td>
-                    <td className="px-5 py-4 whitespace-nowrap">
+                    <td className="px-3.5 py-3.5 whitespace-nowrap">
                       <StatusBadge status={doc.status} />
                     </td>
-                    <td className="px-5 py-4 text-slate-600 font-mono whitespace-nowrap">
-                      {doc.nextReviewDate
-                        ? new Date(doc.nextReviewDate).toISOString().split("T")[0]
-                        : "—"}
-                    </td>
-                    <td className="px-5 py-4 text-right whitespace-nowrap">
+                    <td className="px-3.5 py-3.5 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
                         <Link
                           href={`/documents/${doc.id}?tab=compare`}
@@ -238,7 +235,7 @@ export default function DocumentsPage() {
                 ))}
                 {docs.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="px-5 py-10 text-center text-slate-500">
+                    <td colSpan={6} className="px-5 py-10 text-center text-slate-500">
                       No controlled documents match the selected filters.
                     </td>
                   </tr>

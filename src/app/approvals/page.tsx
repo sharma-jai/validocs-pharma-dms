@@ -24,6 +24,7 @@ interface DocWithWorkflow {
   workflows: Array<{
     id: string;
     status: string;
+    finalApproverId: string;
     finalApprovalStatus: string;
     dueDate: string | null;
     tasks: Array<{ id: string; status: string; assigneeId: string }>;
@@ -33,13 +34,22 @@ interface DocWithWorkflow {
 export default function ApprovalsPage() {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [docs, setDocs] = useState<DocWithWorkflow[]>([]);
+  const [loadingDocs, setLoadingDocs] = useState(true);
 
   useEffect(() => {
-    if (!user) return;
+    let active = true;
     fetch("/api/documents", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((d) => setDocs(d.documents || []));
-  }, [user]);
+      .then((r) => (r.ok ? r.json() : { documents: [] }))
+      .then((d) => {
+        if (active) setDocs(d.documents || []);
+      })
+      .finally(() => {
+        if (active) setLoadingDocs(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const activeWorkflowDocs = docs.filter(
     (d) => d.status === "IN_REVIEW" || d.status === "PENDING_FINAL_APPROVAL"
@@ -70,7 +80,11 @@ export default function ApprovalsPage() {
         </div>
 
         <div className="space-y-4">
-          {activeWorkflowDocs.length === 0 ? (
+          {loadingDocs ? (
+            <div className="bg-white border border-slate-200 rounded-xl p-10 text-center text-sm text-slate-500">
+              Loading active parallel approval workflows...
+            </div>
+          ) : activeWorkflowDocs.length === 0 ? (
             <div className="bg-white border border-slate-200 rounded-xl p-10 text-center text-sm text-slate-500">
               No active parallel review workflows right now. Open a Draft document (such as{" "}
               <code className="font-mono">WI-QC-009</code>) to launch a new parallel workflow.
@@ -84,6 +98,7 @@ export default function ApprovalsPage() {
                 (t) => t.assigneeId === user?.id && t.status === "PENDING"
               );
               const isFinalReady = doc.status === "PENDING_FINAL_APPROVAL";
+              const myFinalSign = isFinalReady && wf?.finalApproverId === user?.id;
 
               return (
                 <div
@@ -98,7 +113,12 @@ export default function ApprovalsPage() {
                       <StatusBadge status={doc.status} />
                       {myPending && (
                         <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white">
-                          ACTION REQUIRED BY YOU
+                          PARALLEL REVIEW REQUIRED BY YOU
+                        </span>
+                      )}
+                      {myFinalSign && (
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-600 text-white">
+                          FINAL QA SIGN-OFF REQUIRED BY YOU
                         </span>
                       )}
                     </div>

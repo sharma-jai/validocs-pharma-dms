@@ -171,40 +171,40 @@ export default function AuditTrailPage() {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">Seq</th>
-                  <th className="px-4 py-3 font-semibold">UTC Timestamp</th>
-                  <th className="px-4 py-3 font-semibold">Actor &amp; Role</th>
-                  <th className="px-4 py-3 font-semibold">Category / Action</th>
-                  <th className="px-4 py-3 font-semibold">Entity</th>
-                  <th className="px-4 py-3 font-semibold">Change &amp; Reason</th>
-                  <th className="px-4 py-3 font-semibold">SHA-256 Chain</th>
+                  <th className="px-3 py-2.5 font-semibold">Seq</th>
+                  <th className="px-3 py-2.5 font-semibold">UTC Timestamp</th>
+                  <th className="px-3 py-2.5 font-semibold">Actor &amp; Role</th>
+                  <th className="px-3 py-2.5 font-semibold">Category / Action</th>
+                  <th className="px-3 py-2.5 font-semibold">Entity</th>
+                  <th className="px-3 py-2.5 font-semibold">Change &amp; Reason</th>
+                  <th className="px-3 py-2.5 font-semibold">SHA-256</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {logs.map((log) => (
                   <tr key={log.id} className="hover:bg-slate-50/80">
-                    <td className="px-4 py-3 font-mono font-semibold text-slate-500">
+                    <td className="px-3 py-2.5 font-mono font-semibold text-slate-500">
                       #{log.sequenceNumber}
                     </td>
-                    <td className="px-4 py-3 font-mono text-slate-700 whitespace-nowrap">
+                    <td className="px-3 py-2.5 font-mono text-[11px] text-slate-700 whitespace-nowrap">
                       {new Date(log.timestamp).toISOString().replace("T", " ").slice(0, 19)}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-2.5">
                       <div className="font-semibold text-slate-900">{log.actorName}</div>
-                      <div className="text-[10px] text-slate-500">
-                        {log.actorEmail} • {log.actorRole}
-                      </div>
+                      <div className="text-[10px] text-slate-500">{log.actorRole}</div>
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 mr-1.5">
+                    <td className="px-3 py-2.5">
+                      <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 mr-1">
                         {log.category}
                       </span>
-                      <span className="font-mono font-semibold text-pharma-800">{log.action}</span>
+                      <span className="font-mono text-[11px] font-semibold text-pharma-800">
+                        {log.action}
+                      </span>
                     </td>
-                    <td className="px-4 py-3 font-mono font-semibold text-slate-800 whitespace-nowrap">
+                    <td className="px-3 py-2.5 font-mono text-[11px] font-semibold text-slate-800 whitespace-nowrap">
                       {log.entityRef || "—"}
                     </td>
-                    <td className="px-4 py-3 max-w-md">
+                    <td className="px-3 py-2.5 max-w-xs">
                       {log.fieldChanged && (
                         <div className="font-mono text-[11px] mb-0.5">
                           <span className="text-slate-500">{log.fieldChanged}:</span>{" "}
@@ -216,9 +216,9 @@ export default function AuditTrailPage() {
                       )}
                       {log.reason && <div className="text-slate-600">{log.reason}</div>}
                     </td>
-                    <td className="px-4 py-3 font-mono text-[10px] text-slate-500 whitespace-nowrap">
-                      <div>H: {log.entryHash.slice(0, 12)}</div>
-                      <div className="text-slate-400">P: {log.prevHash.slice(0, 12)}</div>
+                    <td className="px-3 py-2.5 font-mono text-[10px] text-slate-500 whitespace-nowrap">
+                      <div>H: {log.entryHash.slice(0, 10)}</div>
+                      <div className="text-slate-400">P: {log.prevHash.slice(0, 10)}</div>
                     </td>
                   </tr>
                 ))}
